@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maze Solver Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══ TOP BAR ═══ -->
+  <header id="topBar">
+    <div class="logo">
+      <span class="logo-icon">◈</span>
+      Maze Solver <span class="logo-sub">Visualizer</span>
+      <span class="active-algo-pill" id="activeAlgoPill">A* (A-Star)</span>
+    </div>
+    <div class="top-controls">
+      <button id="btnCompare" class="btn-toggle" title="Toggle comparison mode">⊞ Compare Mode</button>
+      <button id="btnStepMode" class="btn-toggle" title="Toggle step-by-step mode">⧗ Step Mode</button>
+    </div>
+  </header>
+
+  <div class="dashboard-layout">
+    
+    <!-- ═══ LEFT PANEL: Controls ═══ -->
+    <aside id="controlPanel" class="left-panel">
+      
+      <!-- Compare settings (visible only in compare config) -->
+      <div id="compareSettings" class="panel-section hidden">
+        <label class="ctrl-label">Comparison Settings</label>
+        <div class="control-row">
+          <label>Algorithm A</label>
+          <select id="cmpAlgoA">
+            <option value="astar" selected>A* (A-Star)</option>
+            <option value="dijkstra">Dijkstra</option>
+            <option value="bfs">Breadth-First Search (BFS)</option>
+            <option value="dfs">Depth-First Search (DFS)</option>
+            <option value="greedy">Greedy Best-First Search</option>
+            <option value="bellmanFord">Bellman-Ford</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <label>Algorithm B</label>
+          <select id="cmpAlgoB">
+            <option value="bfs" selected>Breadth-First Search (BFS)</option>
+            <option value="astar">A* (A-Star)</option>
+            <option value="dijkstra">Dijkstra</option>
+            <option value="dfs">Depth-First Search (DFS)</option>
+            <option value="greedy">Greedy Best-First Search</option>
+            <option value="bellmanFord">Bellman-Ford</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- General settings -->
+      <div class="panel-section" id="singleSettings">
+        <label class="ctrl-label">Settings</label>
+        <div class="control-row">
+          <label>Algorithm</label>
+          <select id="algoSelect">
+            <option value="dijkstra">Dijkstra</option>
+            <option value="astar" selected>A* (A-Star)</option>
+            <option value="bfs">Breadth-First Search (BFS)</option>
+            <option value="dfs">Depth-First Search (DFS)</option>
+            <option value="greedy">Greedy Best-First Search</option>
+            <option value="bellmanFord">Bellman-Ford</option>
+            <option value="bidirectional" disabled>Bidirectional Search (Coming Soon)</option>
+            <option value="floydWarshall" disabled>Floyd-Warshall (Coming Soon)</option>
+          </select>
+        </div>
+        
+        <div class="control-row hidden" id="heuristicRow">
+          <label>Heuristic Function</label>
+          <select id="heuristicSelect">
+            <option value="manhattan">Manhattan Distance</option>
+            <option value="euclidean">Euclidean Distance</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="control-row">
+          <label>Maze Generation</label>
+          <select id="genSelect">
+            <option value="backtrack">Recursive Backtracking</option>
+            <option value="prim">Prim's Algorithm</option>
+            <option value="division">Recursive Division</option>
+            <option value="random">Random Distribution</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <label>Difficulty</label>
+          <select id="difficultySelect">
+            <option value="easy">Easy (20×20)</option>
+            <option value="medium" selected>Medium (40×40)</option>
+            <option value="hard">Hard (80×80)</option>
+          </select>
+        </div>
+        <div class="control-row slider-row">
+          <div class="slider-header">
+            <label>Speed</label>
+            <span id="speedLabel">50%</span>
+          </div>
+          <input type="range" id="speedSlider" min="0" max="100" value="50" />
+        </div>
+      </div>
+
+      <div class="panel-section action-section">
+        <button id="btnSolve" class="btn btn-primary">Start</button>
+        <button id="btnGenerate" class="btn btn-secondary">Generate Maze</button>
+        <div class="half-row">
+          <button id="btnReset" class="btn btn-ghost half">Reset</button>
+          <button id="btnStop" class="btn btn-ghost half" style="color: var(--text-muted);">Stop</button>
+        </div>
+        <button id="btnStep" class="btn btn-ghost hidden" title="Advance one step">›› Step</button>
+      </div>
+
+      <!-- Explain Algorithm Card -->
+      <div id="explainerCard" class="explainer-card">
+        <div class="ex-title" id="exTitle">A* (A-Star)</div>
+        <div class="ex-text" id="exText">A* uses both path cost g(n) and heuristic h(n) to efficiently find the optimal path.</div>
+        <div class="ex-stats">
+          <span class="ex-badge">Time: <span id="exTime">O(E)</span></span>
+          <span class="ex-badge">Space: <span id="exSpace">O(V)</span></span>
+        </div>
+      </div>
+
+      <div class="panel-legend">
+        <span class="leg-item"><i style="background:#FFFFFF; border:1px solid #111;"></i> Empty</span>
+        <span class="leg-item"><i style="background:#111111"></i> Wall</span>
+        <span class="leg-item"><i style="background:rgba(255, 122, 0, 0.2)"></i> Visited</span>
+        <span class="leg-item"><i style="background:#FF7A00"></i> Path</span>
+        <span class="leg-item"><i style="background:#22c55e"></i> Start</span>
+        <span class="leg-item"><i style="background:#7C3AED"></i> End</span>
+      </div>
+
+      <!-- ═══ STATUS BADGE ═══ -->
+      <div id="statusBadge" class="status-badge idle">IDLE</div>
+    </aside>
+
+    <!-- ═══ RIGHT PANEL: Workspace ═══ -->
+    <main id="workspace" class="right-panel">
+      <!-- Single maze view -->
+      <div id="singleView" class="maze-view active">
+        <canvas id="mainCanvas"></canvas>
+        <!-- Node hover tooltip -->
+        <div id="nodeTooltip" class="node-tooltip hidden">
+          <div class="tt-row"><span class="tt-label">g(n)</span><span id="tt_g" class="tt-val tt-g">—</span></div>
+          <div class="tt-row"><span class="tt-label">h(n)</span><span id="tt_h" class="tt-val tt-h">—</span></div>
+          <div class="tt-row tt-sep"><span class="tt-label">f(n)</span><span id="tt_f" class="tt-val tt-f">—</span></div>
+        </div>
+      </div>
+
+      <!-- Comparison view -->
+      <div id="compareView" class="hidden compare-grid">
+        <div class="cmp-panel">
+          <div class="cmp-label" id="cmpLabel0">Algo A</div>
+          <canvas id="cmpCanvas0"></canvas>
+          <div class="cmp-stats" id="cmpStats0">
+            <span id="cmpTime0">--</span> · <span id="cmpNodes0">0</span> nodes · <span id="cmpPath0">0</span> steps
+          </div>
+        </div>
+        <div class="cmp-panel">
+          <div class="cmp-label" id="cmpLabel1">Algo B</div>
+          <canvas id="cmpCanvas1"></canvas>
+          <div class="cmp-stats" id="cmpStats1">
+            <span id="cmpTime1">--</span> · <span id="cmpNodes1">0</span> nodes · <span id="cmpPath1">0</span> steps
+          </div>
+        </div>
+      </div>
+
+      <!-- Formula overlay -->
+      <div id="formulaPanel" class="formula-panel hidden">
+        <span class="formula-title" id="formulaTitle">A★ HEURISTIC</span>
+        <span class="formula-math" id="formulaMath">f(n) = g(n) + h(n)</span>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- ═══ BOTTOM SECTION: Stats ═══ -->
+  <aside id="statsPanel" class="bottom-section">
+    <div class="stat-group">
+      <div class="stat-card">
+        <div class="stat-label">Exec Time</div>
+        <div id="metricTime" class="stat-value orange">0 ms</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Nodes Explored</div>
+        <div id="metricNodes" class="stat-value dark">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Path Length</div>
+        <div id="metricPath" class="stat-value orange">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Algorithm</div>
+        <div id="metricAlgo" class="stat-value small-text">A*</div>
+      </div>
+    </div>
+    
+    <div class="chart-wrap">
+      <div class="chart-title">Nodes Explored vs Algorithm</div>
+      <canvas id="analyticsChart"></canvas>
+    </div>
+  </aside>
+
+  <script src="maze_engine.js"></script>
+  <script src="algorithms.js"></script>
+  <script src="analytics_ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
